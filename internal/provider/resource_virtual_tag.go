@@ -3,6 +3,8 @@ package provider
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
 	"regexp"
 	"strings"
 
@@ -168,9 +170,15 @@ func virtualTagNotFound(err error) bool {
 	var apiErr *costgraph.APIError
 	return errors.As(err, &apiErr) && apiErr.StatusCode == 404 && apiErr.Code == "not_found"
 }
-func virtualTagDiagnostic(err error) string {
+func virtualTagDiagnostic(err error, tenantID, scope string) string {
 	var apiErr *costgraph.APIError
 	if errors.As(err, &apiErr) {
+		switch apiErr.StatusCode {
+		case http.StatusUnauthorized:
+			return err.Error() + ". Check that api_key or COSTGRAPH_API_KEY contains an active API key issued by the deployment configured in api_url or COSTGRAPH_API_URL. Replace a revoked or expired key before retrying."
+		case http.StatusForbidden:
+			return fmt.Sprintf("%s. Check that the API key belongs to tenant %s and has %s permission. organization:manage does not grant virtual-tag access. Use a user API key whose owner has at least the Member role in this tenant, not an installation token. After correcting access, run terraform plan to create a new plan before applying again.", err.Error(), tenantID, scope)
+		}
 		switch apiErr.Code {
 		case "virtual_tag_exists":
 			return err.Error() + ". Import the existing key rather than creating a duplicate."
@@ -195,7 +203,7 @@ func (r *virtualTagResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 	saved, err := r.client.CreateVirtualTag(ctx, plan.TenantID.ValueString(), body)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not create virtual tag", virtualTagDiagnostic(err))
+		resp.Diagnostics.AddError("Could not create virtual tag", virtualTagDiagnostic(err, plan.TenantID.ValueString(), costgraph.ScopeVirtualTagsWrite))
 		return
 	}
 	state, d := virtualTagState(ctx, saved)
@@ -214,7 +222,7 @@ func (r *virtualTagResource) Read(ctx context.Context, req resource.ReadRequest,
 		return
 	}
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read virtual tag", err.Error())
+		resp.Diagnostics.AddError("Could not read virtual tag", virtualTagDiagnostic(err, state.TenantID.ValueString(), costgraph.ScopeVirtualTagsRead))
 		return
 	}
 	state, d := virtualTagState(ctx, saved)
@@ -236,7 +244,7 @@ func (r *virtualTagResource) Update(ctx context.Context, req resource.UpdateRequ
 	body.ExpectedRevision = state.Revision.ValueStringPointer()
 	saved, err := r.client.UpdateVirtualTag(ctx, state.TenantID.ValueString(), state.ID.ValueString(), body)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not update virtual tag", virtualTagDiagnostic(err))
+		resp.Diagnostics.AddError("Could not update virtual tag", virtualTagDiagnostic(err, plan.TenantID.ValueString(), costgraph.ScopeVirtualTagsWrite))
 		return
 	}
 	state, d = virtualTagState(ctx, saved)
@@ -251,7 +259,7 @@ func (r *virtualTagResource) Delete(ctx context.Context, req resource.DeleteRequ
 	}
 	err := r.client.DeleteVirtualTag(ctx, state.TenantID.ValueString(), state.ID.ValueString(), state.Revision.ValueString())
 	if err != nil && !virtualTagNotFound(err) {
-		resp.Diagnostics.AddError("Could not delete virtual tag", virtualTagDiagnostic(err))
+		resp.Diagnostics.AddError("Could not delete virtual tag", virtualTagDiagnostic(err, state.TenantID.ValueString(), costgraph.ScopeVirtualTagsWrite))
 	}
 }
 func (r *virtualTagResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {

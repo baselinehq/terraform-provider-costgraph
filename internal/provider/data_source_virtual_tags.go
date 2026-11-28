@@ -64,7 +64,7 @@ func (d *virtualTagsDataSource) Read(ctx context.Context, req datasource.ReadReq
 	}
 	items, err := d.client.ListVirtualTags(ctx, config.TenantID.ValueString())
 	if err != nil {
-		resp.Diagnostics.AddError("Could not list virtual tags", err.Error())
+		resp.Diagnostics.AddError("Could not list virtual tags", virtualTagDiagnostic(err, config.TenantID.ValueString(), costgraph.ScopeVirtualTagsRead))
 		return
 	}
 	slices.SortFunc(items, func(a, b costgraph.VirtualTagMetadata) int {
