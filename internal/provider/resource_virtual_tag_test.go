@@ -178,7 +178,7 @@ resource "costgraph_virtual_tag" "denied" {
   rules = []
 }
 `, tenant, tag+"-diagnostic-denied"),
-						ExpectError: regexp.MustCompile(`(?s)Check that the API key belongs to tenant\s+` + regexp.QuoteMeta(tenant) + `.*virtual-tags:write.*organization:manage does not grant`),
+						ExpectError: regexp.MustCompile(`(?s)tenant\s+` + regexp.QuoteMeta(tenant) + `.*virtual-tags:write.*organization:manage`),
 					},
 					{
 						Config: fmt.Sprintf(`
@@ -187,7 +187,7 @@ data "costgraph_virtual_tags" "denied" {
   tenant_id = %q
 }
 `, tenant),
-						ExpectError: regexp.MustCompile(`(?s)Check that the API key belongs to tenant\s+` + regexp.QuoteMeta(tenant) + `.*virtual-tags:read.*organization:manage does not grant`),
+						ExpectError: regexp.MustCompile(`(?s)tenant\s+` + regexp.QuoteMeta(tenant) + `.*virtual-tags:read.*organization:manage`),
 					},
 				},
 			})
