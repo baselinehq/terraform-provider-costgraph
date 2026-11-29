@@ -5,7 +5,7 @@ virtual tags with Terraform. Use the same provider with hosted or self-hosted
 CostGraph. API access comes from the shared
 [CostGraph Go SDK](https://github.com/baselinehq/costgraph-go).
 
-Provider [v0.2.0](https://registry.terraform.io/providers/baselinehq/costgraph/0.2.0)
+Provider [v0.3.0](https://registry.terraform.io/providers/baselinehq/costgraph/0.3.0)
 includes eight resources and seven data sources.
 Azure, Kubernetes registration, and virtual-tag management require the
 corresponding CostGraph management APIs before you can apply their configurations.
@@ -78,6 +78,22 @@ literal or inherited values in a defined order. Terraform owns the whole key.
 The first active matching rule wins. Import an existing key before managing it.
 The [ownership design](design/virtual-tags.md) explains revision conflicts and
 supported rule types.
+
+## Upgrade to 0.3.0
+
+The `costgraph_tenant` data source requires `name`. Its `id` is a returned value.
+Replace the `id` input in existing tenant data-source blocks with the tenant's
+exact name. Keep downstream resource references to the data source's `.id`.
+
+```hcl
+data "costgraph_tenant" "production" {
+  name = "production"
+}
+```
+
+Names match exactly, including capitalization. Give a tenant a unique name if
+multiple authorized tenants share its name. Looking up a tenant does not change
+the API key's access.
 
 ## Develop locally
 

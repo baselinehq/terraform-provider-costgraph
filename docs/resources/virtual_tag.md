@@ -13,13 +13,17 @@ Assign a virtual tag with ordered literal or inherited rules. The first active m
 ## Example Usage
 
 ```terraform
-variable "tenant_id" {
+variable "tenant_name" {
   type        = string
-  description = "UUID of the tenant authorized by the CostGraph API key."
+  description = "Exact name of the tenant authorized by the CostGraph API key."
 }
 
+
+data "costgraph_tenant" "production" {
+  name = var.tenant_name
+}
 resource "costgraph_virtual_tag" "team" {
-  tenant_id   = var.tenant_id
+  tenant_id   = data.costgraph_tenant.production.id
   key         = "team"
   description = "Teams responsible for billing records"
 

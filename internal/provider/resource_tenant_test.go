@@ -77,7 +77,7 @@ func TestAccTenant(t *testing.T) {
 			}) {
 				return fmt.Errorf("organization tenant list does not contain the persisted tenant")
 			}
-			lookup := state.RootModule().Resources["data.costgraph_tenant.by_name"]
+			lookup := state.RootModule().Resources["data.costgraph_tenant.test"]
 			if lookup == nil || lookup.Primary.ID != tenant.ID || lookup.Primary.Attributes["name"] != expectedName {
 				return fmt.Errorf("name lookup did not resolve the persisted tenant UUID")
 			}
@@ -102,6 +102,13 @@ func TestAccTenant(t *testing.T) {
 			return nil
 		},
 		Steps: []resource.TestStep{
+			{Config: `provider "costgraph" {}
+data "costgraph_tenant" "invalid" {}`, ExpectError: regexp.MustCompile("Missing required argument")},
+			{Config: `provider "costgraph" {}
+data "costgraph_tenant" "invalid" {
+  name = "unused"
+  id = "00000000-0000-0000-0000-000000000001"
+}`, ExpectError: regexp.MustCompile("Invalid Configuration for Read-Only Attribute")},
 			{Config: tenantConfig(" \t "), ExpectError: regexp.MustCompile("Tenant names must not be blank")},
 			{Config: tenantConfig("\u00a0Tenant\u00a0"), ExpectError: regexp.MustCompile("surrounding whitespace")},
 			{
@@ -172,10 +179,6 @@ resource "costgraph_tenant" "test" {
 }
 
 data "costgraph_tenant" "test" {
-  id = costgraph_tenant.test.id
-}
-
-data "costgraph_tenant" "by_name" {
   name = costgraph_tenant.test.name
   depends_on = [costgraph_tenant.test]
 }
