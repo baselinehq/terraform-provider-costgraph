@@ -1,7 +1,8 @@
 terraform {
   required_providers {
     costgraph = {
-      source = "baselinehq/costgraph"
+      source  = "baselinehq/costgraph"
+      version = "~> 0.3.0"
     }
     helm = {
       source  = "hashicorp/helm"
@@ -19,8 +20,8 @@ provider "helm" {
   }
 }
 
-variable "costgraph_tenant_id" {
-  description = "Existing tenant UUID associated with the operator's collection credential."
+variable "costgraph_tenant_name" {
+  description = "Exact, case-sensitive name of the existing tenant that owns the operator's collection credential."
   type        = string
 }
 
@@ -54,7 +55,7 @@ variable "collector_api_url" {
 }
 
 data "costgraph_tenant" "production" {
-  id = var.costgraph_tenant_id
+  name = var.costgraph_tenant_name
 }
 
 resource "costgraph_kubernetes_cluster" "production" {

@@ -1,9 +1,13 @@
-variable "tenant_id" {
+variable "tenant_name" {
   type = string
 }
 
+
+data "costgraph_tenant" "production" {
+  name = var.tenant_name
+}
 data "costgraph_virtual_tag" "team" {
-  tenant_id = var.tenant_id
+  tenant_id = data.costgraph_tenant.production.id
   key       = "team"
 }
 

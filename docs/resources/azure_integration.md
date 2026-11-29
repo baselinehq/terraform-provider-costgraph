@@ -13,6 +13,10 @@ Connect an existing Azure FOCUS billing export through a service principal. Requ
 ## Example Usage
 
 ```terraform
+data "costgraph_tenant" "production" {
+  name = "production"
+}
+
 variable "azure_client_secret" {
   type      = string
   sensitive = true
@@ -21,7 +25,7 @@ variable "azure_client_secret" {
 }
 
 resource "costgraph_azure_integration" "production" {
-  tenant_id        = "00000000-0000-0000-0000-000000000001"
+  tenant_id        = data.costgraph_tenant.production.id
   display_name     = "Production Azure"
   azure_tenant_id  = "00000000-0000-0000-0000-000000000002"
   client_id        = "00000000-0000-0000-0000-000000000003"

@@ -13,12 +13,16 @@ List virtual tag key metadata in one authorized tenant. Requires virtual-tags:re
 ## Example Usage
 
 ```terraform
-variable "tenant_id" {
+variable "tenant_name" {
   type = string
 }
 
+
+data "costgraph_tenant" "production" {
+  name = var.tenant_name
+}
 data "costgraph_virtual_tags" "available" {
-  tenant_id = var.tenant_id
+  tenant_id = data.costgraph_tenant.production.id
 }
 
 output "virtual_tag_keys" {

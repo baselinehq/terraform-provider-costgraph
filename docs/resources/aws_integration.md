@@ -30,8 +30,12 @@ The following example connects an existing export and leaves AWS cost allocation
 tag activation unchanged.
 
 ```terraform
+data "costgraph_tenant" "production" {
+  name = "production"
+}
+
 resource "costgraph_aws_integration" "production" {
-  tenant_id                     = "00000000-0000-0000-0000-000000000001"
+  tenant_id                     = data.costgraph_tenant.production.id
   billing_account_id            = "123456789012"
   display_name                  = "Production AWS"
   region                        = "us-east-2"

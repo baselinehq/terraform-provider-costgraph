@@ -31,9 +31,23 @@ func TestAccFocusPushIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	identity, err := client.CurrentIdentity(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tenantName string
+	for _, tenant := range identity.Tenants {
+		if tenant.ID == tenantID {
+			tenantName = tenant.Name
+			break
+		}
+	}
+	if tenantName == "" {
+		t.Fatal("The test key must expose the configured tenant's name")
+	}
 	accountID := fmt.Sprintf("terraform-acceptance-%d", time.Now().UnixNano())
-	initial := integrationConfig(accountID, "")
-	renamed := integrationConfig(accountID, `display_name = "Managed by Terraform"`)
+	initial := integrationConfig(accountID, "", tenantName)
+	renamed := integrationConfig(accountID, `display_name = "Managed by Terraform"`, tenantName)
 	checkPersisted := func(expectedAccount, name string) resource.TestCheckFunc {
 		return func(state *terraform.State) error {
 			record, ok := state.RootModule().Resources["costgraph_focus_push_integration.test"]
@@ -117,7 +131,7 @@ func TestAccFocusPushIntegration(t *testing.T) {
 				Check: checkPersisted(accountID, accountID),
 			},
 			{
-				Config: integrationConfig(accountID+"-replacement", ""),
+				Config: integrationConfig(accountID+"-replacement", "", tenantName),
 				PreConfig: func() {
 					connections, err := client.ListConnections(context.Background())
 					if err != nil {
@@ -148,7 +162,7 @@ func TestAccFocusPushIntegration(t *testing.T) {
 	})
 }
 
-func integrationConfig(accountID, name string) string {
+func integrationConfig(accountID, name, tenantName string) string {
 	return fmt.Sprintf(`
 provider "costgraph" {}
 
@@ -165,7 +179,7 @@ data "costgraph_integration" "test" {
 data "costgraph_current_organization" "test" {}
 
 data "costgraph_tenant" "test" {
-  id = costgraph_focus_push_integration.test.tenant_id
+  name = %q
 }
 
 data "costgraph_integrations" "test" {
@@ -173,5 +187,5 @@ data "costgraph_integrations" "test" {
 }
 
 data "costgraph_integration_providers" "test" {}
-`, accountID, name)
+`, accountID, name, tenantName)
 }

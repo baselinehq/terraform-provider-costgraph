@@ -44,7 +44,10 @@ resource "costgraph_ai_gateway_integration" "test" {
 data "costgraph_integration" "gateway" {
   id = costgraph_ai_gateway_integration.test.id
 }
-data "costgraph_tenant" "gateway" { id = costgraph_tenant.gateway.id }
+data "costgraph_tenant" "gateway" {
+  name = costgraph_tenant.gateway.name
+  depends_on = [costgraph_tenant.gateway]
+}
 `, account, account, settings)
 	}
 	initial := config("")
