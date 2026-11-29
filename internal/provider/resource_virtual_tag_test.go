@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -162,6 +163,36 @@ func TestAccVirtualTag(t *testing.T) {
 		},
 	})
 	testVirtualTagSafeguards(t, client, apiURL, tenant, tag+"-safeguards")
+	if ordinary := os.Getenv("COSTGRAPH_TEST_MANAGEMENT_API_KEY"); ordinary != "" {
+		t.Run("permission diagnostics", func(t *testing.T) {
+			t.Setenv("COSTGRAPH_API_KEY", ordinary)
+			resource.Test(t, resource.TestCase{
+				ProtoV6ProviderFactories: map[string]func() (tfprotov6.ProviderServer, error){"costgraph": providerserver.NewProtocol6WithError(New("test")())},
+				Steps: []resource.TestStep{
+					{
+						Config: fmt.Sprintf(`
+provider "costgraph" {}
+resource "costgraph_virtual_tag" "denied" {
+  tenant_id = %q
+  key = %q
+  rules = []
+}
+`, tenant, tag+"-diagnostic-denied"),
+						ExpectError: regexp.MustCompile(`(?s)tenant\s+` + regexp.QuoteMeta(tenant) + `.*virtual-tags:write.*organization:manage`),
+					},
+					{
+						Config: fmt.Sprintf(`
+provider "costgraph" {}
+data "costgraph_virtual_tags" "denied" {
+  tenant_id = %q
+}
+`, tenant),
+						ExpectError: regexp.MustCompile(`(?s)tenant\s+` + regexp.QuoteMeta(tenant) + `.*virtual-tags:read.*organization:manage`),
+					},
+				},
+			})
+		})
+	}
 }
 
 func virtualTagConfig(tenant, key string, stage int) string {

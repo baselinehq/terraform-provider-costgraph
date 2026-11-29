@@ -55,7 +55,7 @@ func (d *virtualTagDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	}
 	value, err := d.client.LookupVirtualTag(ctx, config.TenantID.ValueString(), config.Key.ValueString())
 	if err != nil {
-		resp.Diagnostics.AddError("Could not look up virtual tag", err.Error())
+		resp.Diagnostics.AddError("Could not look up virtual tag", virtualTagDiagnostic(err, config.TenantID.ValueString(), costgraph.ScopeVirtualTagsRead))
 		return
 	}
 	state, diags := virtualTagState(ctx, value)
