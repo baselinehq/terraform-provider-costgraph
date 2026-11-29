@@ -77,6 +77,10 @@ func TestAccTenant(t *testing.T) {
 			}) {
 				return fmt.Errorf("organization tenant list does not contain the persisted tenant")
 			}
+			lookup := state.RootModule().Resources["data.costgraph_tenant.by_name"]
+			if lookup == nil || lookup.Primary.ID != tenant.ID || lookup.Primary.Attributes["name"] != expectedName {
+				return fmt.Errorf("name lookup did not resolve the persisted tenant UUID")
+			}
 			return nil
 		}
 	}
@@ -169,6 +173,11 @@ resource "costgraph_tenant" "test" {
 
 data "costgraph_tenant" "test" {
   id = costgraph_tenant.test.id
+}
+
+data "costgraph_tenant" "by_name" {
+  name = costgraph_tenant.test.name
+  depends_on = [costgraph_tenant.test]
 }
 `, name)
 }

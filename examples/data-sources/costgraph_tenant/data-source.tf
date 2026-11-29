@@ -1,11 +1,11 @@
-variable "tenant_id" {
+variable "tenant_name" {
   type = string
 }
 
 data "costgraph_tenant" "current" {
-  id = var.tenant_id
+  name = var.tenant_name
 }
 
-output "tenant_name" {
-  value = data.costgraph_tenant.current.name
+output "tenant_id" {
+  value = data.costgraph_tenant.current.id
 }
