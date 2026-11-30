@@ -96,7 +96,7 @@ func (p *CostGraphProvider) Resources(_ context.Context) []func() resource.Resou
 
 func (p *CostGraphProvider) DataSources(_ context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
-		NewIntegrationDataSource, NewCurrentOrganizationDataSource, NewTenantDataSource,
+		NewIntegrationDataSource, NewOrganisationDataSource, NewTenantDataSource,
 		NewIntegrationsDataSource, NewIntegrationProvidersDataSource, NewVirtualTagDataSource, NewVirtualTagsDataSource,
 	}
 }
