@@ -94,7 +94,7 @@ func TestAccFocusPushIntegration(t *testing.T) {
 					resource.TestCheckResourceAttr("costgraph_focus_push_integration.test", "tenant_id", tenantID),
 					resource.TestCheckResourceAttrPair("data.costgraph_integration.test", "id", "costgraph_focus_push_integration.test", "id"),
 					resource.TestCheckResourceAttrPair("data.costgraph_integration.test", "connection_id", "costgraph_focus_push_integration.test", "connection_id"),
-					resource.TestCheckResourceAttrSet("data.costgraph_current_organization.test", "id"),
+					resource.TestCheckResourceAttrSet("data.costgraph_organisation.test", "id"),
 					resource.TestCheckResourceAttr("data.costgraph_tenant.test", "id", tenantID),
 					resource.TestCheckResourceAttrSet("data.costgraph_tenant.test", "name"),
 					resource.TestCheckResourceAttr("data.costgraph_integrations.test", "id", tenantID),
@@ -176,7 +176,7 @@ data "costgraph_integration" "test" {
   id = costgraph_focus_push_integration.test.id
 }
 
-data "costgraph_current_organization" "test" {}
+data "costgraph_organisation" "test" {}
 
 data "costgraph_tenant" "test" {
   name = %q

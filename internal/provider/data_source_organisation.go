@@ -9,9 +9,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-var _ datasource.DataSourceWithConfigure = &currentOrganizationDataSource{}
+var _ datasource.DataSourceWithConfigure = &organisationDataSource{}
 
-type currentOrganizationDataSource struct {
+type organisationDataSource struct {
 	client *costgraph.Client
 }
 
@@ -21,15 +21,15 @@ type organizationModel struct {
 	Slug types.String `tfsdk:"slug"`
 }
 
-func NewCurrentOrganizationDataSource() datasource.DataSource {
-	return &currentOrganizationDataSource{}
+func NewOrganisationDataSource() datasource.DataSource {
+	return &organisationDataSource{}
 }
 
-func (d *currentOrganizationDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
-	resp.TypeName = req.ProviderTypeName + "_current_organization"
+func (d *organisationDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_organisation"
 }
 
-func (d *currentOrganizationDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+func (d *organisationDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Read the organization identity associated with the configured API key. This lookup does not grant organization-wide management permissions.",
 		Attributes: map[string]schema.Attribute{
@@ -40,7 +40,7 @@ func (d *currentOrganizationDataSource) Schema(_ context.Context, _ datasource.S
 	}
 }
 
-func (d *currentOrganizationDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
+func (d *organisationDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
 	if req.ProviderData == nil {
 		return
 	}
@@ -52,7 +52,7 @@ func (d *currentOrganizationDataSource) Configure(_ context.Context, req datasou
 	d.client = client
 }
 
-func (d *currentOrganizationDataSource) Read(ctx context.Context, _ datasource.ReadRequest, resp *datasource.ReadResponse) {
+func (d *organisationDataSource) Read(ctx context.Context, _ datasource.ReadRequest, resp *datasource.ReadResponse) {
 	identity, err := d.client.CurrentIdentity(ctx)
 	if err != nil {
 		resp.Diagnostics.AddError("Could not read organization", err.Error())
