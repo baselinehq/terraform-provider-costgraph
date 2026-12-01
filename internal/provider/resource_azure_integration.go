@@ -129,7 +129,7 @@ func (r *azureIntegrationResource) Create(ctx context.Context, req resource.Crea
 		DisplayName: plan.DisplayName.ValueString(), EnableRecommendations: plan.EnableRecommendations.ValueBoolPointer(),
 	})
 	if err != nil {
-		resp.Diagnostics.AddError("Could not connect Azure", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not connect Azure", err, "container", "storage_account", "export_name", "secret_version")
 		return
 	}
 	plan.ID = types.StringValue(connected.ID)
@@ -144,7 +144,7 @@ func (r *azureIntegrationResource) Create(ctx context.Context, req resource.Crea
 	resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
 	state, err := r.read(ctx, connected.ID)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read the created Azure connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read the created Azure connection", err, "container", "storage_account", "export_name", "secret_version")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
@@ -176,7 +176,7 @@ func (r *azureIntegrationResource) Read(ctx context.Context, req resource.ReadRe
 		return
 	}
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read Azure connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read Azure connection", err, "container", "storage_account", "export_name", "secret_version")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
@@ -208,12 +208,12 @@ func (r *azureIntegrationResource) Update(ctx context.Context, req resource.Upda
 		update.SecretVersion = plan.SecretVersion.ValueInt64Pointer()
 	}
 	if _, err := r.client.UpdateAzureIntegrationSettings(ctx, plan.ID.ValueString(), update); err != nil {
-		resp.Diagnostics.AddError("Could not update Azure connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not update Azure connection", err, "container", "storage_account", "export_name", "secret_version")
 		return
 	}
 	state, err := r.read(ctx, plan.ID.ValueString())
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read updated Azure connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read updated Azure connection", err, "container", "storage_account", "export_name", "secret_version")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
@@ -226,7 +226,7 @@ func (r *azureIntegrationResource) Delete(ctx context.Context, req resource.Dele
 		return
 	}
 	if err := r.client.DeleteConnection(ctx, state.ID.ValueString()); err != nil && !isAzureIntegrationNotFound(err) {
-		resp.Diagnostics.AddError("Could not disconnect Azure", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not disconnect Azure", err, "container", "storage_account", "export_name", "secret_version")
 	}
 }
 

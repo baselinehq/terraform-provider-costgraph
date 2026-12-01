@@ -152,7 +152,7 @@ func (r *aiGatewayIntegrationResource) Create(ctx context.Context, req resource.
 	if tenantID == "" {
 		identity, err := r.client.CurrentIdentity(ctx)
 		if err != nil {
-			resp.Diagnostics.AddError("Could not resolve tenant", err.Error())
+			addAPIError(&resp.Diagnostics, "Could not resolve tenant", err, "provider_name", "model_map", "tenant_map", "cluster_id", "instance_id", "scrape_namespace", "scrape_label_selector", "scrape_port")
 			return
 		}
 		if len(identity.Tenants) != 1 {
@@ -167,12 +167,12 @@ func (r *aiGatewayIntegrationResource) Create(ctx context.Context, req resource.
 		return
 	}
 	if err := r.validateModelMap(ctx, *update.ModelMap, nil); err != nil {
-		resp.Diagnostics.AddError("Invalid model mapping", err.Error())
+		addAPIError(&resp.Diagnostics, "Invalid model mapping", err, "provider_name", "model_map", "tenant_map", "cluster_id", "instance_id", "scrape_namespace", "scrape_label_selector", "scrape_port")
 		return
 	}
 	connection, err := r.client.CreateAIGatewayConnection(ctx, costgraph.AIGatewayConnectRequest{TenantID: tenantID, Provider: plan.ProviderName.ValueString(), ProviderAccountID: plan.ProviderAccountID.ValueString(), DisplayName: plan.DisplayName.ValueString(), ClusterID: plan.ClusterID.ValueString(), InstanceID: plan.InstanceID.ValueString(), ScrapeNamespace: plan.ScrapeNamespace.ValueString(), ScrapeLabelSelector: plan.ScrapeSelector.ValueString(), ScrapePort: int(plan.ScrapePort.ValueInt64()), ModelMap: *update.ModelMap})
 	if err != nil {
-		resp.Diagnostics.AddError("Could not connect AI gateway", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not connect AI gateway", err, "provider_name", "model_map", "tenant_map", "cluster_id", "instance_id", "scrape_namespace", "scrape_label_selector", "scrape_port")
 		return
 	}
 	plan.ID = types.StringValue(connection.ID)
@@ -182,12 +182,12 @@ func (r *aiGatewayIntegrationResource) Create(ctx context.Context, req resource.
 	plan.IngestMode = types.StringValue(connection.IngestMode)
 	resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
 	if _, err = r.client.UpdateAIGatewayConnection(ctx, connection.ID, update); err != nil {
-		resp.Diagnostics.AddError("Could not configure AI gateway", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not configure AI gateway", err, "provider_name", "model_map", "tenant_map", "cluster_id", "instance_id", "scrape_namespace", "scrape_label_selector", "scrape_port")
 		return
 	}
 	state, err := r.read(ctx, connection.ID)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read AI gateway", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read AI gateway", err, "provider_name", "model_map", "tenant_map", "cluster_id", "instance_id", "scrape_namespace", "scrape_label_selector", "scrape_port")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
@@ -205,7 +205,7 @@ func (r *aiGatewayIntegrationResource) Read(ctx context.Context, req resource.Re
 		return
 	}
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read AI gateway", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read AI gateway", err, "provider_name", "model_map", "tenant_map", "cluster_id", "instance_id", "scrape_namespace", "scrape_label_selector", "scrape_port")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, next)...)
@@ -230,22 +230,22 @@ func (r *aiGatewayIntegrationResource) Update(ctx context.Context, req resource.
 		return
 	}
 	if err := r.validateModelMap(ctx, *update.ModelMap, current); err != nil {
-		resp.Diagnostics.AddError("Invalid model mapping", err.Error())
+		addAPIError(&resp.Diagnostics, "Invalid model mapping", err, "provider_name", "model_map", "tenant_map", "cluster_id", "instance_id", "scrape_namespace", "scrape_label_selector", "scrape_port")
 		return
 	}
 	if !plan.DisplayName.IsUnknown() && !plan.DisplayName.IsNull() {
 		if err := r.client.RenameConnection(ctx, plan.ID.ValueString(), plan.DisplayName.ValueString()); err != nil {
-			resp.Diagnostics.AddError("Could not rename AI gateway", err.Error())
+			addAPIError(&resp.Diagnostics, "Could not rename AI gateway", err, "provider_name", "model_map", "tenant_map", "cluster_id", "instance_id", "scrape_namespace", "scrape_label_selector", "scrape_port")
 			return
 		}
 	}
 	if _, err := r.client.UpdateAIGatewayConnection(ctx, plan.ID.ValueString(), update); err != nil {
-		resp.Diagnostics.AddError("Could not update AI gateway", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not update AI gateway", err, "provider_name", "model_map", "tenant_map", "cluster_id", "instance_id", "scrape_namespace", "scrape_label_selector", "scrape_port")
 		return
 	}
 	state, err := r.read(ctx, plan.ID.ValueString())
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read updated AI gateway", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read updated AI gateway", err, "provider_name", "model_map", "tenant_map", "cluster_id", "instance_id", "scrape_namespace", "scrape_label_selector", "scrape_port")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
@@ -258,7 +258,7 @@ func (r *aiGatewayIntegrationResource) Delete(ctx context.Context, req resource.
 		return
 	}
 	if err := r.client.DeleteConnection(ctx, state.ID.ValueString()); err != nil && !isNotFound(err) {
-		resp.Diagnostics.AddError("Could not disconnect AI gateway", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not disconnect AI gateway", err, "provider_name", "model_map", "tenant_map", "cluster_id", "instance_id", "scrape_namespace", "scrape_label_selector", "scrape_port")
 	}
 }
 

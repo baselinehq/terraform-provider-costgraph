@@ -55,7 +55,7 @@ func (d *organisationDataSource) Configure(_ context.Context, req datasource.Con
 func (d *organisationDataSource) Read(ctx context.Context, _ datasource.ReadRequest, resp *datasource.ReadResponse) {
 	identity, err := d.client.CurrentIdentity(ctx)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read organization", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read organization", err)
 		return
 	}
 	if identity.OrganizationID == nil || *identity.OrganizationID == "" {

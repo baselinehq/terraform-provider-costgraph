@@ -138,7 +138,7 @@ func (r *awsIntegrationResource) Create(ctx context.Context, req resource.Create
 		EnableRecommendations:      plan.EnableRecommendations.ValueBoolPointer(),
 	})
 	if err != nil {
-		resp.Diagnostics.AddError("Could not connect AWS", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not connect AWS", err, "role_arn", "bucket", "region", "billing_account_id")
 		return
 	}
 	plan.ID = types.StringValue(connected.ID)
@@ -153,7 +153,7 @@ func (r *awsIntegrationResource) Create(ctx context.Context, req resource.Create
 	resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
 	state, err := r.read(ctx, connected.ID)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read the created AWS connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read the created AWS connection", err, "role_arn", "bucket", "region", "billing_account_id")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
@@ -190,7 +190,7 @@ func (r *awsIntegrationResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read AWS connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read AWS connection", err, "role_arn", "bucket", "region", "billing_account_id")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
@@ -210,12 +210,12 @@ func (r *awsIntegrationResource) Update(ctx context.Context, req resource.Update
 		EnableRecommendations:      plan.EnableRecommendations.ValueBoolPointer(),
 	})
 	if err != nil {
-		resp.Diagnostics.AddError("Could not update AWS connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not update AWS connection", err, "role_arn", "bucket", "region", "billing_account_id")
 		return
 	}
 	state, err := r.read(ctx, plan.ID.ValueString())
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read updated AWS connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read updated AWS connection", err, "role_arn", "bucket", "region", "billing_account_id")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
@@ -228,7 +228,7 @@ func (r *awsIntegrationResource) Delete(ctx context.Context, req resource.Delete
 		return
 	}
 	if err := r.client.DeleteConnection(ctx, state.ID.ValueString()); err != nil && !isNotFound(err) {
-		resp.Diagnostics.AddError("Could not disconnect AWS", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not disconnect AWS", err, "role_arn", "bucket", "region", "billing_account_id")
 	}
 }
 
