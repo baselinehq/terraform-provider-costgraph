@@ -263,5 +263,9 @@ func (r *aiGatewayIntegrationResource) Delete(ctx context.Context, req resource.
 }
 
 func (r *aiGatewayIntegrationResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	if !cloudTenantUUIDPattern.MatchString(req.ID) {
+		resp.Diagnostics.AddError("Invalid gateway connection import ID", "Use the connection's internal UUID from CostGraph. The public fpc_ ingestion identifier cannot be used for import.")
+		return
+	}
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }

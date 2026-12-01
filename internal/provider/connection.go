@@ -27,5 +27,5 @@ func connectionState(connection *costgraph.Connection) connectionModel {
 
 func isNotFound(err error) bool {
 	var apiError *costgraph.APIError
-	return errors.As(err, &apiError) && apiError.StatusCode == http.StatusNotFound
+	return errors.As(err, &apiError) && apiError.StatusCode == http.StatusNotFound && apiError.Code == "not_found"
 }

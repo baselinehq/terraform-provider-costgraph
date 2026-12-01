@@ -150,5 +150,9 @@ func (r *focusPushIntegrationResource) Delete(ctx context.Context, req resource.
 }
 
 func (r *focusPushIntegrationResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	if !cloudTenantUUIDPattern.MatchString(req.ID) {
+		resp.Diagnostics.AddError("Invalid FOCUS connection import ID", "Use the connection's internal UUID from CostGraph. The public fpc_ ingestion identifier is for sending data, not import.")
+		return
+	}
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
