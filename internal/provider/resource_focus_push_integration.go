@@ -90,7 +90,7 @@ func (r *focusPushIntegrationResource) Create(ctx context.Context, req resource.
 		TenantID: plan.TenantID.ValueString(), DisplayName: plan.DisplayName.ValueString(),
 	})
 	if err != nil {
-		resp.Diagnostics.AddError("Could not create FOCUS connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not create FOCUS connection", err, "provider_name", "provider_account_id")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, connectionState(connection))...)
@@ -108,7 +108,7 @@ func (r *focusPushIntegrationResource) Read(ctx context.Context, req resource.Re
 		return
 	}
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read FOCUS connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read FOCUS connection", err, "provider_name", "provider_account_id")
 		return
 	}
 	if connection.IngestMode != "push" {
@@ -126,13 +126,13 @@ func (r *focusPushIntegrationResource) Update(ctx context.Context, req resource.
 	}
 	if !plan.DisplayName.IsUnknown() && !plan.DisplayName.IsNull() {
 		if err := r.client.RenameConnection(ctx, plan.ID.ValueString(), plan.DisplayName.ValueString()); err != nil {
-			resp.Diagnostics.AddError("Could not rename FOCUS connection", err.Error())
+			addAPIError(&resp.Diagnostics, "Could not rename FOCUS connection", err, "provider_name", "provider_account_id")
 			return
 		}
 	}
 	connection, err := r.client.GetConnection(ctx, plan.ID.ValueString())
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read updated FOCUS connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read updated FOCUS connection", err, "provider_name", "provider_account_id")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, connectionState(connection))...)
@@ -145,7 +145,7 @@ func (r *focusPushIntegrationResource) Delete(ctx context.Context, req resource.
 		return
 	}
 	if err := r.client.DeleteConnection(ctx, state.ID.ValueString()); err != nil && !isNotFound(err) {
-		resp.Diagnostics.AddError("Could not disconnect FOCUS connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not disconnect FOCUS connection", err, "provider_name", "provider_account_id")
 	}
 }
 

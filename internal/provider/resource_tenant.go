@@ -93,7 +93,7 @@ func (r *tenantResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 	identity, err := r.client.CurrentIdentity(ctx)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read organization identity", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read organization identity", err, "name", "organization_id")
 		return
 	}
 	if !slices.Contains(identity.PermissionScopes, costgraph.ScopeOrganizationManage) {
@@ -110,7 +110,7 @@ func (r *tenantResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 	tenant, err := r.client.CreateTenant(ctx, organizationID, costgraph.CreateTenantRequest{Name: plan.Name.ValueString()})
 	if err != nil {
-		resp.Diagnostics.AddError("Could not create tenant", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not create tenant", err, "name", "organization_id")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, tenantState(tenant))...)
@@ -128,7 +128,7 @@ func (r *tenantResource) Read(ctx context.Context, req resource.ReadRequest, res
 		return
 	}
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read tenant", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read tenant", err, "name", "organization_id")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, tenantState(tenant))...)
@@ -142,7 +142,7 @@ func (r *tenantResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 	tenant, err := r.client.UpdateTenant(ctx, plan.OrganizationID.ValueString(), plan.ID.ValueString(), costgraph.UpdateTenantRequest{Name: plan.Name.ValueString()})
 	if err != nil {
-		resp.Diagnostics.AddError("Could not update tenant", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not update tenant", err, "name", "organization_id")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, tenantState(tenant))...)
@@ -155,7 +155,7 @@ func (r *tenantResource) Delete(ctx context.Context, req resource.DeleteRequest,
 		return
 	}
 	if err := r.client.DeleteTenant(ctx, state.OrganizationID.ValueString(), state.ID.ValueString()); err != nil && !isNotFound(err) {
-		resp.Diagnostics.AddError("Could not delete tenant", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not delete tenant", err, "name", "organization_id")
 	}
 }
 

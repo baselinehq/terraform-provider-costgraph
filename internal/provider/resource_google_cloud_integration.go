@@ -81,7 +81,7 @@ func (r *googleCloudIntegrationResource) Create(ctx context.Context, req resourc
 		EnableRecommendations: plan.EnableRecommendations.ValueBoolPointer(),
 	})
 	if err != nil {
-		resp.Diagnostics.AddError("Could not connect Google Cloud", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not connect Google Cloud", err, "query_project", "target_principal", "billing_account_id")
 		return
 	}
 	plan.ID = types.StringValue(connected.ID)
@@ -92,7 +92,7 @@ func (r *googleCloudIntegrationResource) Create(ctx context.Context, req resourc
 	resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
 	state, err := r.read(ctx, connected.ID)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read the created Google Cloud connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read the created Google Cloud connection", err, "query_project", "target_principal", "billing_account_id")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
@@ -127,7 +127,7 @@ func (r *googleCloudIntegrationResource) Read(ctx context.Context, req resource.
 		return
 	}
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read Google Cloud connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read Google Cloud connection", err, "query_project", "target_principal", "billing_account_id")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
@@ -145,12 +145,12 @@ func (r *googleCloudIntegrationResource) Update(ctx context.Context, req resourc
 		EnableRecommendations: plan.EnableRecommendations.ValueBoolPointer(),
 	})
 	if err != nil {
-		resp.Diagnostics.AddError("Could not update Google Cloud connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not update Google Cloud connection", err, "query_project", "target_principal", "billing_account_id")
 		return
 	}
 	state, err := r.read(ctx, plan.ID.ValueString())
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read updated Google Cloud connection", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read updated Google Cloud connection", err, "query_project", "target_principal", "billing_account_id")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
@@ -163,7 +163,7 @@ func (r *googleCloudIntegrationResource) Delete(ctx context.Context, req resourc
 		return
 	}
 	if err := r.client.DeleteConnection(ctx, state.ID.ValueString()); err != nil && !isNotFound(err) {
-		resp.Diagnostics.AddError("Could not disconnect Google Cloud", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not disconnect Google Cloud", err, "query_project", "target_principal", "billing_account_id")
 	}
 }
 

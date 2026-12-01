@@ -82,12 +82,12 @@ func (r *kubernetesClusterResource) Create(ctx context.Context, req resource.Cre
 	}
 	organizationID, err := r.organizationID(ctx)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read organization identity", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read organization identity", err, "name")
 		return
 	}
 	cluster, err := r.client.CreateKubernetesCluster(ctx, organizationID, costgraph.CreateKubernetesClusterRequest{Name: plan.Name.ValueString(), TenantID: plan.TenantID.ValueString()})
 	if err != nil {
-		resp.Diagnostics.AddError("Could not reserve Kubernetes cluster", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not reserve Kubernetes cluster", err, "name")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, kubernetesClusterState(cluster, organizationID))...)
@@ -104,7 +104,7 @@ func (r *kubernetesClusterResource) Read(ctx context.Context, req resource.ReadR
 		var err error
 		organizationID, err = r.organizationID(ctx)
 		if err != nil {
-			resp.Diagnostics.AddError("Could not read organization identity", err.Error())
+			addAPIError(&resp.Diagnostics, "Could not read organization identity", err, "name")
 			return
 		}
 	}
@@ -114,7 +114,7 @@ func (r *kubernetesClusterResource) Read(ctx context.Context, req resource.ReadR
 		return
 	}
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read Kubernetes cluster", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read Kubernetes cluster", err, "name")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, kubernetesClusterState(cluster, organizationID))...)
@@ -131,7 +131,7 @@ func (r *kubernetesClusterResource) Delete(ctx context.Context, req resource.Del
 		return
 	}
 	if err := r.client.DeleteKubernetesCluster(ctx, state.OrganizationID.ValueString(), state.ID.ValueString()); err != nil && !isKubernetesClusterNotFound(err) {
-		resp.Diagnostics.AddError("Could not disconnect Kubernetes cluster", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not disconnect Kubernetes cluster", err, "name")
 	}
 }
 

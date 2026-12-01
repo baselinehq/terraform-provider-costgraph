@@ -16,6 +16,10 @@ github.com/baselinehq/costgraph-go v0.0.0-20261126173730-0b134e2d4365 h1:WhTqGIX
 github.com/baselinehq/costgraph-go v0.0.0-20261126173730-0b134e2d4365/go.mod h1:NV5d7S4T6cWoLKQH0OAtDaJQSXXSQ+94GAtxb9V6zfM=
 github.com/baselinehq/costgraph-go v0.2.0 h1:Ilg3kqSgCXRZnF2zoDvMts4XO6AZsaDggGWRMQ2vXb8=
 github.com/baselinehq/costgraph-go v0.2.0/go.mod h1:NV5d7S4T6cWoLKQH0OAtDaJQSXXSQ+94GAtxb9V6zfM=
+github.com/baselinehq/costgraph-go v0.2.1-0.20261201112426-a96b4ae092cc h1:6OnhqXOOTGlxfD0e8aIo/YAMV+6JNfWDsCqDb7UoMIs=
+github.com/baselinehq/costgraph-go v0.2.1-0.20261201112426-a96b4ae092cc/go.mod h1:NV5d7S4T6cWoLKQH0OAtDaJQSXXSQ+94GAtxb9V6zfM=
+github.com/baselinehq/costgraph-go v0.2.1-0.20261201112838-c0693c51810f h1:kQXF7salXFfJW3VK8UWJXYMyTcZ0TdCkCApnr8Ca80c=
+github.com/baselinehq/costgraph-go v0.2.1-0.20261201112838-c0693c51810f/go.mod h1:NV5d7S4T6cWoLKQH0OAtDaJQSXXSQ+94GAtxb9V6zfM=
 github.com/bmatcuk/doublestar v1.1.1/go.mod h1:UD6OnuiIn0yFxxA2le/rnRU1G4RaI4UvFv1sNto9p6w=
 github.com/bufbuild/protocompile v0.14.1 h1:iA73zAf/fyljNjQKwYzUHD6AD4R8KMasmwa/FBatYVw=
 github.com/bufbuild/protocompile v0.14.1/go.mod h1:ppVdAIhbr2H8asPk6k4pY7t9zB1OU5DoEw9xY/FUi1c=

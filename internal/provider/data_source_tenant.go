@@ -69,7 +69,7 @@ func (d *tenantDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	}
 	identity, err := d.client.CurrentIdentity(ctx)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read tenant", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read tenant", err)
 		return
 	}
 	if identity.OrganizationID == nil || *identity.OrganizationID == "" {
@@ -81,7 +81,7 @@ func (d *tenantDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	if management {
 		managed, err := d.client.ListTenants(ctx, *identity.OrganizationID)
 		if err != nil {
-			resp.Diagnostics.AddError("Could not list tenants", err.Error())
+			addAPIError(&resp.Diagnostics, "Could not list tenants", err)
 			return
 		}
 		tenants = make([]costgraph.Tenant, len(managed))

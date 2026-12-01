@@ -62,7 +62,7 @@ func (d *integrationDataSource) Read(ctx context.Context, req datasource.ReadReq
 	}
 	connection, err := d.client.GetConnection(ctx, config.ID.ValueString())
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read integration", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read integration", err)
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, connectionState(connection))...)

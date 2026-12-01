@@ -79,7 +79,7 @@ func (d *integrationsDataSource) Configure(_ context.Context, req datasource.Con
 func (d *integrationsDataSource) Read(ctx context.Context, _ datasource.ReadRequest, resp *datasource.ReadResponse) {
 	identity, err := d.client.CurrentIdentity(ctx)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read tenant identity", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read tenant identity", err)
 		return
 	}
 	if len(identity.Tenants) != 1 || identity.Tenants[0].ID == "" {
@@ -88,7 +88,7 @@ func (d *integrationsDataSource) Read(ctx context.Context, _ datasource.ReadRequ
 	}
 	connections, err := d.client.ListConnections(ctx)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not list integrations", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not list integrations", err)
 		return
 	}
 	slices.SortFunc(connections, func(a, b costgraph.Connection) int { return cmp.Compare(a.ID, b.ID) })

@@ -71,7 +71,7 @@ func (d *integrationProvidersDataSource) Configure(_ context.Context, req dataso
 func (d *integrationProvidersDataSource) Read(ctx context.Context, _ datasource.ReadRequest, resp *datasource.ReadResponse) {
 	providers, err := d.client.ListIntegrationProviders(ctx)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read integration providers", err.Error())
+		addAPIError(&resp.Diagnostics, "Could not read integration providers", err)
 		return
 	}
 	slices.SortFunc(providers, func(a, b costgraph.IntegrationProvider) int { return cmp.Compare(a.Slug, b.Slug) })
