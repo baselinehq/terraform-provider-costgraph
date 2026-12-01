@@ -107,6 +107,13 @@ func TestAccFocusPushIntegration(t *testing.T) {
 				ExpectError: regexp.MustCompile("Use a lowercase connection UUID"),
 			},
 			{Config: initial, PlanOnly: true},
+			{
+				Config:      strings.Replace(strings.SplitN(initial, "\ndata ", 2)[0], `provider "costgraph" {}`, fmt.Sprintf(`provider "costgraph" { api_url = %q }`, strings.TrimRight(apiURL, "/")+"/unsupported-management-api"), 1),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`resource or\s+management API is unavailable`),
+			},
+			{Config: initial, PlanOnly: true},
+			{ResourceName: "costgraph_focus_push_integration.test", ImportState: true, ImportStateId: "fpc_example", ExpectError: regexp.MustCompile(`public fpc_ ingestion\s+identifier`)},
 			{ResourceName: "costgraph_focus_push_integration.test", ImportState: true, ImportStateVerify: true},
 			{Config: renamed, Check: checkPersisted(accountID, "Managed by Terraform")},
 			{Config: renamed, PlanOnly: true},

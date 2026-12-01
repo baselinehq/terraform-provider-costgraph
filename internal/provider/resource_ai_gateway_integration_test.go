@@ -97,6 +97,7 @@ data "costgraph_tenant" "gateway" {
 			{Config: config(`model_map = { served-model = "nonexistent-acceptance-model" }`), ExpectError: regexp.MustCompile("not a canonical model key")},
 			{Config: initial, Check: resource.ComposeAggregateTestCheckFunc(check(false, account), resource.TestCheckResourceAttrPair("data.costgraph_integration.gateway", "id", "costgraph_ai_gateway_integration.test", "id"), resource.TestCheckResourceAttrPair("data.costgraph_tenant.gateway", "id", "costgraph_tenant.gateway", "id"))},
 			{Config: initial, PlanOnly: true},
+			{ResourceName: "costgraph_ai_gateway_integration.test", ImportState: true, ImportStateId: "fpc_example", ExpectError: regexp.MustCompile(`public fpc_ ingestion\s+identifier`)},
 			{ResourceName: "costgraph_ai_gateway_integration.test", ImportState: true, ImportStateVerify: true},
 			{Config: updated, Check: check(true, "Inference gateway")},
 			{Config: updated, PlanOnly: true},
