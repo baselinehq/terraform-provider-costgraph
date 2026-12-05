@@ -30,7 +30,7 @@ output "ingestion_connection_id" {
 ### Required
 
 - `provider_account_id` (String) Billing account identifier present in the FOCUS records. Changing it replaces the connection.
-- `provider_name` (String) Canonical provider name, such as aws, gcp, or azure, using lowercase letters and digits. Changing it replaces the connection.
+- `provider_name` (String) Canonical provider name, such as aws, gcp, azure, or stackit, using lowercase letters and digits. Changing it replaces the connection.
 
 ### Optional
 
