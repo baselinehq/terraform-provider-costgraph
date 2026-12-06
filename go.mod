@@ -3,7 +3,7 @@ module github.com/baselinehq/terraform-provider-costgraph
 go 1.26.0
 
 require (
-	github.com/baselinehq/costgraph-go v0.2.0
+	github.com/baselinehq/costgraph-go v0.3.0
 	github.com/google/uuid v1.6.0
 	github.com/hashicorp/terraform-plugin-framework v1.19.0
 	github.com/hashicorp/terraform-plugin-framework-validators v0.19.0
