@@ -64,8 +64,19 @@ func (r *focusPullIntegrationResource) Schema(_ context.Context, _ resource.Sche
 			},
 			"env": schema.MapAttribute{
 				ElementType: types.StringType, Required: true, Sensitive: true,
-				MarkdownDescription: "Provider settings keyed by the environment variable names the provider catalog reports, such as STACKIT_SERVICE_ACCOUNT_KEY and STACKIT_CUSTOMER_ACCOUNT_ID. The API rejects keys the provider does not declare. Values are stored in Terraform state, so treat the state as a secret. Changing any value replaces the connection.",
-				PlanModifiers:       []planmodifier.Map{mapplanmodifier.RequiresReplace()},
+				MarkdownDescription: "Provider settings keyed by the environment variable names the provider catalog reports, such as STACKIT_SERVICE_ACCOUNT_KEY and STACKIT_CUSTOMER_ACCOUNT_ID. The API rejects keys the provider does not declare. Values are stored in Terraform state, so treat the state as a secret. Changing a stored value replaces the connection. The API never returns credentials, so an imported connection has no stored `env`; setting it after import adopts the connection without replacing it.",
+				PlanModifiers: []planmodifier.Map{
+					mapplanmodifier.RequiresReplaceIf(
+						func(_ context.Context, req planmodifier.MapRequest, resp *mapplanmodifier.RequiresReplaceIfFuncResponse) {
+							// After import the API cannot return credentials, so state has no env.
+							// Adopting the connection must not destroy it; only a change to a
+							// known prior value replaces the connection.
+							resp.RequiresReplace = !req.StateValue.IsNull()
+						},
+						"Replace the connection when the stored credentials change.",
+						"Replace the connection when the stored credentials change. Imported connections have no stored credentials, so setting `env` after import adopts the connection instead of replacing it.",
+					),
+				},
 			},
 			"provider_account_id": schema.StringAttribute{
 				Optional: true, Computed: true,
@@ -133,12 +144,25 @@ func (r *focusPullIntegrationResource) Create(ctx context.Context, req resource.
 	}
 	id, err := r.resolveConnectionID(ctx, connected.ConnectionID)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not resolve the new connection", err.Error())
+		// The connection exists but its internal UUID is not visible to this API
+		// key, so it cannot be deleted here. Name it so the operator can remove it.
+		resp.Diagnostics.AddError(
+			"Could not resolve the new connection",
+			fmt.Sprintf("CostGraph created connection %s but it is not visible to this API key, so Terraform cannot manage it. Remove it in CostGraph before retrying: %s", connected.ConnectionID, err),
+		)
 		return
 	}
 	connection, err := r.client.GetConnection(ctx, id)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not read the new FOCUS connection", err.Error())
+		// Roll back so a failed readback does not leave an unmanaged connection.
+		if deleteErr := r.client.DeleteConnection(ctx, id); deleteErr != nil {
+			resp.Diagnostics.AddError(
+				"Could not read the new FOCUS connection",
+				fmt.Sprintf("CostGraph created connection %s but reading it back failed, and removing it also failed. Remove it in CostGraph before retrying: %s (read: %s)", id, deleteErr, err),
+			)
+			return
+		}
+		resp.Diagnostics.AddError("Could not read the new FOCUS connection", fmt.Sprintf("CostGraph created connection %s but reading it back failed; it was removed again. %s", id, err))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, pullIntegrationState(connection, plan.Env))...)

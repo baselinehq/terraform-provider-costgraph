@@ -13,6 +13,17 @@ Connect a provider whose billing data CostGraph pulls on a schedule, such as sta
 ## Example Usage
 
 ```terraform
+variable "stackit_service_account_key" {
+  type        = string
+  sensitive   = true
+  description = "STACKIT service account key JSON used to read billing data."
+}
+
+variable "stackit_customer_account_id" {
+  type        = string
+  description = "STACKIT customer account whose billing data CostGraph reads."
+}
+
 resource "costgraph_focus_pull_integration" "stackit" {
   provider_name = "stackit"
   display_name  = "STACKIT production"
@@ -33,7 +44,7 @@ output "stackit_connection_id" {
 
 ### Required
 
-- `env` (Map of String, Sensitive) Provider settings keyed by the environment variable names the provider catalog reports, such as STACKIT_SERVICE_ACCOUNT_KEY and STACKIT_CUSTOMER_ACCOUNT_ID. The API rejects keys the provider does not declare. Values are stored in Terraform state, so treat the state as a secret. Changing any value replaces the connection.
+- `env` (Map of String, Sensitive) Provider settings keyed by the environment variable names the provider catalog reports, such as STACKIT_SERVICE_ACCOUNT_KEY and STACKIT_CUSTOMER_ACCOUNT_ID. The API rejects keys the provider does not declare. Values are stored in Terraform state, so treat the state as a secret. Changing a stored value replaces the connection. The API never returns credentials, so an imported connection has no stored `env`; setting it after import adopts the connection without replacing it.
 - `provider_name` (String) Provider slug from the CostGraph provider catalog, such as stackit, using lowercase letters and digits. Changing it replaces the connection.
 
 ### Optional

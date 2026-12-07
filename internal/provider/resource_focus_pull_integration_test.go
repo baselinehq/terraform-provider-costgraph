@@ -29,7 +29,7 @@ func TestAccFocusPullIntegration(t *testing.T) {
 		t.Fatal("COSTGRAPH_TEST_API_URL, COSTGRAPH_TEST_API_KEY, and COSTGRAPH_TEST_TENANT_ID must identify an isolated test deployment")
 	}
 	if serviceAccountKey == "" || customerAccountID == "" {
-		t.Skip("Set COSTGRAPH_TEST_STACKIT_SERVICE_ACCOUNT_KEY and COSTGRAPH_TEST_STACKIT_CUSTOMER_ACCOUNT_ID to a working STACKIT service account to run this lifecycle.")
+		t.Fatal("COSTGRAPH_TEST_STACKIT_SERVICE_ACCOUNT_KEY and COSTGRAPH_TEST_STACKIT_CUSTOMER_ACCOUNT_ID must identify a working STACKIT service account")
 	}
 	t.Setenv("COSTGRAPH_API_URL", apiURL)
 	t.Setenv("COSTGRAPH_API_KEY", apiKey)
@@ -56,7 +56,7 @@ func TestAccFocusPullIntegration(t *testing.T) {
 			return nil
 		}
 	}
-	var replacedID string
+	var createdID, recreatedID string
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: map[string]func() (tfprotov6.ProviderServer, error){
 			"costgraph": providerserver.NewProtocol6WithError(New("test")()),
@@ -79,72 +79,77 @@ func TestAccFocusPullIntegration(t *testing.T) {
 				ExpectError: regexp.MustCompile("Use a lowercase tenant UUID"),
 			},
 			{
-				Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, "", ""),
+				Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, "", tenantID),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					checkPersisted("STACKIT"),
 					resource.TestCheckResourceAttr("costgraph_focus_pull_integration.test", "provider_name", "stackit"),
 					resource.TestCheckResourceAttr("costgraph_focus_pull_integration.test", "tenant_id", tenantID),
 					resource.TestCheckResourceAttrSet("costgraph_focus_pull_integration.test", "provider_account_id"),
 					resource.TestCheckResourceAttrSet("costgraph_focus_pull_integration.test", "connection_id"),
+					captureID(&createdID),
 				),
 			},
-			{Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, "", ""), PlanOnly: true},
+			{Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, "", tenantID), PlanOnly: true},
 			{
 				ResourceName: "costgraph_focus_pull_integration.test", ImportState: true, ImportStateVerify: true,
 				// The API never returns credentials, so env cannot be recovered on import.
 				ImportStateVerifyIgnore: []string{"env"},
 			},
 			{
-				Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, `display_name = "Managed by Terraform"`, ""),
+				Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, `display_name = "Managed by Terraform"`, tenantID),
 				Check:  checkPersisted("Managed by Terraform"),
 			},
-			{Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, `display_name = "Managed by Terraform"`, ""), PlanOnly: true},
+			{Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, `display_name = "Managed by Terraform"`, tenantID), PlanOnly: true},
 			{
-				Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, "", ""),
+				// Delete the connection out of band; Terraform must recreate it with a new id.
+				Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, "", tenantID),
 				PreConfig: func() {
-					connections, err := client.ListConnections(context.Background())
-					if err != nil {
+					if err := client.DeleteConnection(context.Background(), createdID); err != nil {
 						t.Fatal(err)
 					}
-					for _, connection := range connections {
-						if connection.Provider == "stackit" && connection.TenantID == tenantID {
-							if err := client.DeleteConnection(context.Background(), connection.ID); err != nil {
-								t.Fatal(err)
-							}
-							return
-						}
-					}
-					t.Fatal("connection missing before external-deletion check")
 				},
-				Check: checkPersisted("STACKIT"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					checkPersisted("STACKIT"),
+					captureID(&recreatedID),
+					func(*terraform.State) error {
+						if recreatedID == createdID {
+							return fmt.Errorf("recreating the connection did not assign a new id")
+						}
+						if _, err := client.GetConnection(context.Background(), createdID); !isNotFound(err) {
+							return fmt.Errorf("the deleted connection was not confirmed absent")
+						}
+						return nil
+					},
+				),
 			},
 			{
-				Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, "", ""),
-				PreConfig: func() {
-					connections, err := client.ListConnections(context.Background())
-					if err != nil {
-						t.Fatal(err)
-					}
-					for _, connection := range connections {
-						if connection.Provider == "stackit" && connection.TenantID == tenantID {
-							replacedID = connection.ID
-							return
+				// A rename updates in place and keeps the id.
+				Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, `display_name = "Renamed in place"`, tenantID),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					checkPersisted("Renamed in place"),
+					func(state *terraform.State) error {
+						if state.RootModule().Resources["costgraph_focus_pull_integration.test"].Primary.ID != recreatedID {
+							return fmt.Errorf("renaming the connection replaced it instead of updating in place")
 						}
-					}
-					t.Fatal("connection missing before replacement check")
-				},
-				Check: func(state *terraform.State) error {
-					if state.RootModule().Resources["costgraph_focus_pull_integration.test"].Primary.ID == replacedID {
-						return fmt.Errorf("changing the settings did not replace the connection")
-					}
-					if _, err := client.GetConnection(context.Background(), replacedID); !isNotFound(err) {
-						return fmt.Errorf("the replaced connection was not removed")
-					}
-					return nil
-				},
+						return nil
+					},
+				),
 			},
 		},
 	})
+}
+
+// captureID records the resource's id from Terraform state so later steps can
+// act on exactly this connection rather than selecting one by provider and tenant.
+func captureID(target *string) resource.TestCheckFunc {
+	return func(state *terraform.State) error {
+		record, ok := state.RootModule().Resources["costgraph_focus_pull_integration.test"]
+		if !ok {
+			return fmt.Errorf("FOCUS pull connection missing from Terraform state")
+		}
+		*target = record.Primary.ID
+		return nil
+	}
 }
 
 func pullIntegrationConfig(serviceAccountKey, customerAccountID, extra, tenantID string) string {
