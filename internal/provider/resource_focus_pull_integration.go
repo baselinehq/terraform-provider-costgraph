@@ -234,9 +234,10 @@ func (r *focusPullIntegrationResource) Update(ctx context.Context, req resource.
 		resp.Diagnostics.AddError("Could not read updated FOCUS connection", err.Error())
 		return
 	}
-	// The API has no endpoint to change credentials, so env is replacement-only
-	// and the stored credentials are still the ones CostGraph holds.
-	resp.Diagnostics.Append(resp.State.Set(ctx, pullIntegrationState(connection, state.Env))...)
+	// A non-null env change replaces the connection, so Update only sees env
+	// unchanged or removed. Record the planned value so removing env clears it
+	// from state instead of leaving a permanent diff.
+	resp.Diagnostics.Append(resp.State.Set(ctx, pullIntegrationState(connection, plan.Env))...)
 }
 
 func (r *focusPullIntegrationResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
