@@ -208,7 +208,9 @@ func (r *focusPullIntegrationResource) Update(ctx context.Context, req resource.
 		resp.Diagnostics.AddError("Could not read updated FOCUS connection", err.Error())
 		return
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, pullIntegrationState(connection, state.Env))...)
+	// Use the planned env so an imported connection adopts the configured
+	// credentials; the API never returns them, so state.Env is null after import.
+	resp.Diagnostics.Append(resp.State.Set(ctx, pullIntegrationState(connection, plan.Env))...)
 }
 
 func (r *focusPullIntegrationResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

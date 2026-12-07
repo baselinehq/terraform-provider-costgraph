@@ -96,6 +96,22 @@ func TestAccFocusPullIntegration(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"env"},
 			},
 			{
+				// Re-apply the same config against the imported state: env is null
+				// there, so this must adopt the configured credentials in place
+				// rather than replace the connection.
+				Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, "", tenantID),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					checkPersisted("STACKIT"),
+					resource.TestCheckResourceAttr("costgraph_focus_pull_integration.test", "env.STACKIT_SERVICE_ACCOUNT_KEY", serviceAccountKey),
+					func(state *terraform.State) error {
+						if state.RootModule().Resources["costgraph_focus_pull_integration.test"].Primary.ID != createdID {
+							return fmt.Errorf("adopting credentials after import replaced the connection")
+						}
+						return nil
+					},
+				),
+			},
+			{
 				Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, `display_name = "Managed by Terraform"`, tenantID),
 				Check:  checkPersisted("Managed by Terraform"),
 			},
