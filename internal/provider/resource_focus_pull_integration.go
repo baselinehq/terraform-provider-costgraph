@@ -104,23 +104,23 @@ func (r *focusPullIntegrationResource) Configure(_ context.Context, req resource
 	r.client = client
 }
 
-// ValidateConfig requires env when the connection is being created. env is
-// optional so an imported connection can be managed without credentials, which
-// the API never returns.
+// ValidateConfig rejects an empty env, which the API would refuse. A null env is
+// allowed because an imported connection has none: the API never returns
+// credentials. Create still requires env, since a new connection needs it.
 func (r *focusPullIntegrationResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var config focusPullIntegrationModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if config.Env.IsUnknown() {
+	if config.Env.IsNull() || config.Env.IsUnknown() {
 		return
 	}
-	if config.Env.IsNull() || len(config.Env.Elements()) == 0 {
+	if len(config.Env.Elements()) == 0 {
 		resp.Diagnostics.AddAttributeError(
 			path.Root("env"),
-			"Missing provider settings",
-			"Set env with the provider settings CostGraph needs to read billing data. It is required to create a connection and may be omitted only when managing an imported connection.",
+			"Empty provider settings",
+			"Set env with the provider settings CostGraph needs to read billing data, or omit it to manage an imported connection as it is.",
 		)
 	}
 }

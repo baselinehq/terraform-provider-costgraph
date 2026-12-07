@@ -56,7 +56,7 @@ func TestAccFocusPullIntegration(t *testing.T) {
 			return nil
 		}
 	}
-	var createdID, recreatedID string
+	var createdID, replacedID, recreatedID string
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: map[string]func() (tfprotov6.ProviderServer, error){
 			"costgraph": providerserver.NewProtocol6WithError(New("test")()),
@@ -128,6 +128,7 @@ func TestAccFocusPullIntegration(t *testing.T) {
 						}
 						return nil
 					},
+					captureID(&replacedID),
 				),
 			},
 			{
@@ -139,7 +140,7 @@ func TestAccFocusPullIntegration(t *testing.T) {
 				// Delete the connection out of band; Terraform must recreate it with a new id.
 				Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, "", tenantID),
 				PreConfig: func() {
-					if err := client.DeleteConnection(context.Background(), createdID); err != nil {
+					if err := client.DeleteConnection(context.Background(), replacedID); err != nil {
 						t.Fatal(err)
 					}
 				},
@@ -147,10 +148,10 @@ func TestAccFocusPullIntegration(t *testing.T) {
 					checkPersisted("STACKIT"),
 					captureID(&recreatedID),
 					func(*terraform.State) error {
-						if recreatedID == createdID {
+						if recreatedID == replacedID {
 							return fmt.Errorf("recreating the connection did not assign a new id")
 						}
-						if _, err := client.GetConnection(context.Background(), createdID); !isNotFound(err) {
+						if _, err := client.GetConnection(context.Background(), replacedID); !isNotFound(err) {
 							return fmt.Errorf("the deleted connection was not confirmed absent")
 						}
 						return nil
