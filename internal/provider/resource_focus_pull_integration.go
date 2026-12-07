@@ -19,6 +19,7 @@ import (
 
 var _ resource.ResourceWithConfigure = &focusPullIntegrationResource{}
 var _ resource.ResourceWithImportState = &focusPullIntegrationResource{}
+var _ resource.ResourceWithValidateConfig = &focusPullIntegrationResource{}
 
 type focusPullIntegrationResource struct {
 	client *costgraph.Client
@@ -45,7 +46,7 @@ func (r *focusPullIntegrationResource) Metadata(_ context.Context, req resource.
 
 func (r *focusPullIntegrationResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Connect a provider whose billing data CostGraph pulls on a schedule, such as stackit. CostGraph verifies the settings by reading a day of billing data before it stores them, so a successful apply means the credentials work. The provider's settings are passed in `env` under the names the provider catalog reports. This resource has no settings update: changing `env`, `provider_name`, `provider_account_id`, `sub_account_id`, or `tenant_id` replaces the connection. Only `display_name` renames in place. Destroying the resource disconnects the provider and removes its cost data from cost views. Importing an existing connection cannot recover `env`, because the API never returns credentials, so supply it again after import.",
+		MarkdownDescription: "Connect a provider whose billing data CostGraph pulls on a schedule, such as stackit. CostGraph verifies the settings by reading a day of billing data before it stores them, so a successful apply means the credentials work. The provider's settings are passed in `env` under the names the provider catalog reports. This resource has no settings update: changing `env`, `provider_name`, `provider_account_id`, `sub_account_id`, or `tenant_id` replaces the connection. Only `display_name` renames in place. Destroying the resource disconnects the provider and removes its cost data from cost views. `env` is required to create a connection. The API never returns credentials, so an imported connection has none in state; omit `env` to manage it as it is, or set it to replace the connection with one that uses those credentials.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed: true, MarkdownDescription: "Connection UUID used for management and import.",
@@ -63,20 +64,9 @@ func (r *focusPullIntegrationResource) Schema(_ context.Context, _ resource.Sche
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"env": schema.MapAttribute{
-				ElementType: types.StringType, Required: true, Sensitive: true,
-				MarkdownDescription: "Provider settings keyed by the environment variable names the provider catalog reports, such as STACKIT_SERVICE_ACCOUNT_KEY and STACKIT_CUSTOMER_ACCOUNT_ID. The API rejects keys the provider does not declare. Values are stored in Terraform state, so treat the state as a secret. Changing a stored value replaces the connection. The API never returns credentials, so an imported connection has no stored `env`; setting it after import adopts the connection without replacing it.",
-				PlanModifiers: []planmodifier.Map{
-					mapplanmodifier.RequiresReplaceIf(
-						func(_ context.Context, req planmodifier.MapRequest, resp *mapplanmodifier.RequiresReplaceIfFuncResponse) {
-							// After import the API cannot return credentials, so state has no env.
-							// Adopting the connection must not destroy it; only a change to a
-							// known prior value replaces the connection.
-							resp.RequiresReplace = !req.StateValue.IsNull()
-						},
-						"Replace the connection when the stored credentials change.",
-						"Replace the connection when the stored credentials change. Imported connections have no stored credentials, so setting `env` after import adopts the connection instead of replacing it.",
-					),
-				},
+				ElementType: types.StringType, Optional: true, Sensitive: true,
+				MarkdownDescription: "Provider settings keyed by the environment variable names the provider catalog reports, such as STACKIT_SERVICE_ACCOUNT_KEY and STACKIT_CUSTOMER_ACCOUNT_ID. Required to create a connection. The API rejects keys the provider does not declare. Values are stored in Terraform state, so treat the state as a secret. Credentials are immutable: the API has no endpoint to change them, so changing any value replaces the connection. The API never returns credentials, so an imported connection has no stored `env`; omit it to manage the connection as it is, or set it to replace the connection with one that uses those credentials.",
+				PlanModifiers:       []planmodifier.Map{mapplanmodifier.RequiresReplace()},
 			},
 			"provider_account_id": schema.StringAttribute{
 				Optional: true, Computed: true,
@@ -114,10 +104,35 @@ func (r *focusPullIntegrationResource) Configure(_ context.Context, req resource
 	r.client = client
 }
 
+// ValidateConfig requires env when the connection is being created. env is
+// optional so an imported connection can be managed without credentials, which
+// the API never returns.
+func (r *focusPullIntegrationResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var config focusPullIntegrationModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if config.Env.IsUnknown() {
+		return
+	}
+	if config.Env.IsNull() || len(config.Env.Elements()) == 0 {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("env"),
+			"Missing provider settings",
+			"Set env with the provider settings CostGraph needs to read billing data. It is required to create a connection and may be omitted only when managing an imported connection.",
+		)
+	}
+}
+
 func (r *focusPullIntegrationResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan focusPullIntegrationModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
+		return
+	}
+	if plan.Env.IsNull() || len(plan.Env.Elements()) == 0 {
+		resp.Diagnostics.AddAttributeError(path.Root("env"), "Missing provider settings", "Set env with the provider settings CostGraph needs to read billing data.")
 		return
 	}
 	tenantID, err := r.resolveTenant(ctx, plan.TenantID)
@@ -208,9 +223,9 @@ func (r *focusPullIntegrationResource) Update(ctx context.Context, req resource.
 		resp.Diagnostics.AddError("Could not read updated FOCUS connection", err.Error())
 		return
 	}
-	// Use the planned env so an imported connection adopts the configured
-	// credentials; the API never returns them, so state.Env is null after import.
-	resp.Diagnostics.Append(resp.State.Set(ctx, pullIntegrationState(connection, plan.Env))...)
+	// The API has no endpoint to change credentials, so env is replacement-only
+	// and the stored credentials are still the ones CostGraph holds.
+	resp.Diagnostics.Append(resp.State.Set(ctx, pullIntegrationState(connection, state.Env))...)
 }
 
 func (r *focusPullIntegrationResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

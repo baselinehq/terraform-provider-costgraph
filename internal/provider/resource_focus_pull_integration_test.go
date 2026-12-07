@@ -96,16 +96,35 @@ func TestAccFocusPullIntegration(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"env"},
 			},
 			{
-				// Re-apply the same config against the imported state: env is null
-				// there, so this must adopt the configured credentials in place
-				// rather than replace the connection.
+				// Persist the imported state, which has no env because the API never
+				// returns credentials. The next step then starts from that state.
+				ResourceName: "costgraph_focus_pull_integration.test", ImportState: true, ImportStatePersist: true,
+			},
+			{
+				// Managing an imported connection needs no credentials: omitting env
+				// must leave the connection in place.
+				Config: pullIntegrationConfig("", "", "", tenantID),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					checkPersisted("STACKIT"),
+					func(state *terraform.State) error {
+						if state.RootModule().Resources["costgraph_focus_pull_integration.test"].Primary.ID != createdID {
+							return fmt.Errorf("managing an imported connection without env replaced it")
+						}
+						return nil
+					},
+				),
+			},
+			{Config: pullIntegrationConfig("", "", "", tenantID), PlanOnly: true},
+			{
+				// The API cannot change credentials, so setting env on the imported
+				// state must replace the connection and send the credentials to CostGraph.
 				Config: pullIntegrationConfig(serviceAccountKey, customerAccountID, "", tenantID),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					checkPersisted("STACKIT"),
-					resource.TestCheckResourceAttr("costgraph_focus_pull_integration.test", "env.STACKIT_SERVICE_ACCOUNT_KEY", serviceAccountKey),
+					checkEnvMatches(serviceAccountKey),
 					func(state *terraform.State) error {
-						if state.RootModule().Resources["costgraph_focus_pull_integration.test"].Primary.ID != createdID {
-							return fmt.Errorf("adopting credentials after import replaced the connection")
+						if state.RootModule().Resources["costgraph_focus_pull_integration.test"].Primary.ID == createdID {
+							return fmt.Errorf("setting env on an imported connection did not replace it")
 						}
 						return nil
 					},
@@ -155,6 +174,21 @@ func TestAccFocusPullIntegration(t *testing.T) {
 	})
 }
 
+// checkEnvMatches compares the stored service account key without echoing it in
+// a failure message, since the value is a secret.
+func checkEnvMatches(expected string) resource.TestCheckFunc {
+	return func(state *terraform.State) error {
+		record, ok := state.RootModule().Resources["costgraph_focus_pull_integration.test"]
+		if !ok || record.Primary == nil {
+			return fmt.Errorf("FOCUS pull connection missing from Terraform state")
+		}
+		if record.Primary.Attributes["env.STACKIT_SERVICE_ACCOUNT_KEY"] != expected {
+			return fmt.Errorf("stored STACKIT_SERVICE_ACCOUNT_KEY does not match the configured value")
+		}
+		return nil
+	}
+}
+
 // captureID records the resource's id from Terraform state so later steps can
 // act on exactly this connection rather than selecting one by provider and tenant.
 func captureID(target *string) resource.TestCheckFunc {
@@ -173,6 +207,15 @@ func pullIntegrationConfig(serviceAccountKey, customerAccountID, extra, tenantID
 	if tenantID != "" {
 		tenant = fmt.Sprintf("tenant_id = %q", tenantID)
 	}
+	env := ""
+	if serviceAccountKey != "" || customerAccountID != "" {
+		env = fmt.Sprintf(`
+  env = {
+    STACKIT_SERVICE_ACCOUNT_KEY = %q
+    STACKIT_CUSTOMER_ACCOUNT_ID = %q
+  }
+`, serviceAccountKey, customerAccountID)
+	}
 	return fmt.Sprintf(`
 provider "costgraph" {}
 
@@ -180,11 +223,6 @@ resource "costgraph_focus_pull_integration" "test" {
   provider_name = "stackit"
   %s
   %s
-
-  env = {
-    STACKIT_SERVICE_ACCOUNT_KEY = %q
-    STACKIT_CUSTOMER_ACCOUNT_ID = %q
-  }
-}
-`, tenant, extra, serviceAccountKey, customerAccountID)
+%s}
+`, tenant, extra, env)
 }

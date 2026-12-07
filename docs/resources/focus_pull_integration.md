@@ -3,12 +3,12 @@
 page_title: "costgraph_focus_pull_integration Resource - costgraph"
 subcategory: ""
 description: |-
-  Connect a provider whose billing data CostGraph pulls on a schedule, such as stackit. CostGraph verifies the settings by reading a day of billing data before it stores them, so a successful apply means the credentials work. The provider's settings are passed in env under the names the provider catalog reports. This resource has no settings update: changing env, provider_name, provider_account_id, sub_account_id, or tenant_id replaces the connection. Only display_name renames in place. Destroying the resource disconnects the provider and removes its cost data from cost views. Importing an existing connection cannot recover env, because the API never returns credentials, so supply it again after import.
+  Connect a provider whose billing data CostGraph pulls on a schedule, such as stackit. CostGraph verifies the settings by reading a day of billing data before it stores them, so a successful apply means the credentials work. The provider's settings are passed in env under the names the provider catalog reports. This resource has no settings update: changing env, provider_name, provider_account_id, sub_account_id, or tenant_id replaces the connection. Only display_name renames in place. Destroying the resource disconnects the provider and removes its cost data from cost views. env is required to create a connection. The API never returns credentials, so an imported connection has none in state; omit env to manage it as it is, or set it to replace the connection with one that uses those credentials.
 ---
 
 # costgraph_focus_pull_integration (Resource)
 
-Connect a provider whose billing data CostGraph pulls on a schedule, such as stackit. CostGraph verifies the settings by reading a day of billing data before it stores them, so a successful apply means the credentials work. The provider's settings are passed in `env` under the names the provider catalog reports. This resource has no settings update: changing `env`, `provider_name`, `provider_account_id`, `sub_account_id`, or `tenant_id` replaces the connection. Only `display_name` renames in place. Destroying the resource disconnects the provider and removes its cost data from cost views. Importing an existing connection cannot recover `env`, because the API never returns credentials, so supply it again after import.
+Connect a provider whose billing data CostGraph pulls on a schedule, such as stackit. CostGraph verifies the settings by reading a day of billing data before it stores them, so a successful apply means the credentials work. The provider's settings are passed in `env` under the names the provider catalog reports. This resource has no settings update: changing `env`, `provider_name`, `provider_account_id`, `sub_account_id`, or `tenant_id` replaces the connection. Only `display_name` renames in place. Destroying the resource disconnects the provider and removes its cost data from cost views. `env` is required to create a connection. The API never returns credentials, so an imported connection has none in state; omit `env` to manage it as it is, or set it to replace the connection with one that uses those credentials.
 
 ## Example Usage
 
@@ -44,12 +44,12 @@ output "stackit_connection_id" {
 
 ### Required
 
-- `env` (Map of String, Sensitive) Provider settings keyed by the environment variable names the provider catalog reports, such as STACKIT_SERVICE_ACCOUNT_KEY and STACKIT_CUSTOMER_ACCOUNT_ID. The API rejects keys the provider does not declare. Values are stored in Terraform state, so treat the state as a secret. Changing a stored value replaces the connection. The API never returns credentials, so an imported connection has no stored `env`; setting it after import adopts the connection without replacing it.
 - `provider_name` (String) Provider slug from the CostGraph provider catalog, such as stackit, using lowercase letters and digits. Changing it replaces the connection.
 
 ### Optional
 
 - `display_name` (String) Name shown in CostGraph. Defaults to the provider's display name when created. Updates rename the connection in place. Omitting this after creation keeps the existing name.
+- `env` (Map of String, Sensitive) Provider settings keyed by the environment variable names the provider catalog reports, such as STACKIT_SERVICE_ACCOUNT_KEY and STACKIT_CUSTOMER_ACCOUNT_ID. Required to create a connection. The API rejects keys the provider does not declare. Values are stored in Terraform state, so treat the state as a secret. Credentials are immutable: the API has no endpoint to change them, so changing any value replaces the connection. The API never returns credentials, so an imported connection has no stored `env`; omit it to manage the connection as it is, or set it to replace the connection with one that uses those credentials.
 - `provider_account_id` (String) Billing account the credentials bill to. Omit it to let CostGraph derive the account from the credentials. When `sub_account_id` is set the API stores the account scoped as `account#project`, so write that form to avoid a diff. Changing it replaces the connection.
 - `sub_account_id` (String) Limits the connection to one project, account, or subscription inside the billing account, so other tenants can connect the others. Changing it replaces the connection.
 - `tenant_id` (String) Lowercase tenant UUID. Defaults to the tenant of the API key when the key has exactly one. The key must have access to this tenant. Changing it replaces the connection.
