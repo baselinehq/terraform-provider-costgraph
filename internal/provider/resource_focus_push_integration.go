@@ -42,7 +42,7 @@ func (r *focusPushIntegrationResource) Schema(_ context.Context, _ resource.Sche
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"provider_name": schema.StringAttribute{
-				Required: true, MarkdownDescription: "Canonical provider name, such as aws, gcp, or azure, using lowercase letters and digits. Changing it replaces the connection.",
+				Required: true, MarkdownDescription: "Canonical provider name, such as aws, gcp, azure, or stackit, using lowercase letters and digits. Changing it replaces the connection.",
 				Validators: []validator.String{
 					stringvalidator.RegexMatches(regexp.MustCompile(`^[a-z0-9]+$`), "Use a canonical provider name with lowercase letters and digits."),
 					stringvalidator.NoneOf("googlecloud", "googlecloudplatform", "amazonwebservices", "microsoft", "microsoftazure"),

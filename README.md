@@ -6,7 +6,8 @@ CostGraph. API access comes from the shared
 [CostGraph Go SDK](https://github.com/baselinehq/costgraph-go).
 
 Provider [v0.4.0](https://registry.terraform.io/providers/baselinehq/costgraph/0.4.0)
-includes eight resources and seven data sources.
+includes eight resources and seven data sources. The unreleased version adds
+`costgraph_focus_pull_integration` as a ninth resource.
 Azure, Kubernetes registration, and virtual-tag management require the
 corresponding CostGraph management APIs before you can apply their configurations.
 
@@ -22,6 +23,7 @@ The resources cover these tasks.
 | `costgraph_azure_integration` | Connect an Azure FOCUS export and rotate its service principal secret without storing it in Terraform state. |
 | `costgraph_ai_gateway_integration` | Connect a gateway and manage model mappings, sub-account names, and collection settings. |
 | `costgraph_focus_push_integration` | Register a billing account that receives pushed FOCUS records. |
+| `costgraph_focus_pull_integration` | Connect a provider whose billing data CostGraph pulls on a schedule, using the settings its catalog entry declares. |
 | `costgraph_kubernetes_cluster` | Reserve or import a cluster registration before installing the operator. |
 | `costgraph_virtual_tag` | Manage a tag key and its complete ordered literal or inherited rules. |
 
@@ -41,7 +43,9 @@ environment. Certificate verification remains enabled.
 
 Tenant administration, AWS, Google Cloud, and Azure connections, and Kubernetes
 registrations require an organization owner's user API key explicitly granted
-`organization:manage`. Existing keys do not gain this permission automatically.
+`organization:manage`. Pull connections require a user API key whose owner has
+the organization owner, admin, or billing admin role. Existing keys do not gain
+these permissions automatically.
 Ordinary cost and telemetry queries remain bound to the key's tenant.
 Installation tokens cannot manage these resources.
 
