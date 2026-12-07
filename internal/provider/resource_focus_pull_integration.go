@@ -65,7 +65,7 @@ func (r *focusPullIntegrationResource) Schema(_ context.Context, _ resource.Sche
 			},
 			"env": schema.MapAttribute{
 				ElementType: types.StringType, Optional: true, Sensitive: true,
-				MarkdownDescription: "Provider settings keyed by the environment variable names the provider catalog reports, such as STACKIT_SERVICE_ACCOUNT_KEY and STACKIT_CUSTOMER_ACCOUNT_ID. Required to create a connection. The API rejects keys the provider does not declare. Values are stored in Terraform state, so treat the state as a secret. Credentials are immutable: the API has no endpoint to change them, so changing any value replaces the connection. The API never returns credentials, so an imported connection has no stored `env`; omit it to manage the connection as it is, or set it to replace the connection with one that uses those credentials.",
+				MarkdownDescription: "Provider settings keyed by the environment variable names the provider catalog reports, such as STACKIT_SERVICE_ACCOUNT_KEY and STACKIT_CUSTOMER_ACCOUNT_ID. Required to create a connection. The API rejects keys the provider does not declare. Values are stored in Terraform state, so treat the state as a secret. Credentials are immutable: the API has no endpoint to change them, so changing any value replaces the connection, while removing `env` keeps the connection in place. The API never returns credentials, so an imported connection has no stored `env`; omit it to manage the connection as it is, or set it to replace the connection with one that uses those credentials.",
 				PlanModifiers: []planmodifier.Map{
 					mapplanmodifier.RequiresReplaceIf(
 						func(_ context.Context, req planmodifier.MapRequest, resp *mapplanmodifier.RequiresReplaceIfFuncResponse) {
