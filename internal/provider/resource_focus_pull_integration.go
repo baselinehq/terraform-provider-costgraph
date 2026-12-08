@@ -46,7 +46,7 @@ func (r *focusPullIntegrationResource) Metadata(_ context.Context, req resource.
 
 func (r *focusPullIntegrationResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Connect a provider whose billing data CostGraph pulls on a schedule, such as stackit. CostGraph verifies the settings by reading a day of billing data before it stores them, so a successful apply means the credentials work. The provider's settings are passed in `env` under the names the provider catalog reports. This resource has no settings update: changing `env`, `provider_name`, `provider_account_id`, `sub_account_id`, or `tenant_id` replaces the connection. Only `display_name` renames in place. Destroying the resource disconnects the provider and removes its cost data from cost views. `env` is required to create a connection. The API never returns credentials, so an imported connection has none in state; omit `env` to manage it as it is, or set it to replace the connection with one that uses those credentials.",
+		MarkdownDescription: "Connect a provider whose billing data CostGraph pulls on a schedule. CostGraph verifies the settings by reading a day of billing data before it stores them, so a successful apply means the credentials work. The provider's settings are passed in `env` under the names the provider catalog reports. This resource has no settings update: changing `env`, `provider_name`, `provider_account_id`, `sub_account_id`, or `tenant_id` replaces the connection. Only `display_name` renames in place. Destroying the resource disconnects the provider and removes its cost data from cost views. `env` is required to create a connection. The API never returns credentials, so an imported connection has none in state; omit `env` to manage it as it is, or set it to replace the connection with one that uses those credentials.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed: true, MarkdownDescription: "Connection UUID used for management and import.",
@@ -57,7 +57,7 @@ func (r *focusPullIntegrationResource) Schema(_ context.Context, _ resource.Sche
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"provider_name": schema.StringAttribute{
-				Required: true, MarkdownDescription: "Provider slug from the CostGraph provider catalog, such as stackit, using lowercase letters and digits. Changing it replaces the connection.",
+				Required: true, MarkdownDescription: "Provider slug from the CostGraph provider catalog, using lowercase letters and digits. Changing it replaces the connection.",
 				Validators: []validator.String{
 					stringvalidator.RegexMatches(regexp.MustCompile(`^[a-z0-9]+$`), "Use a provider slug with lowercase letters and digits."),
 				},
@@ -65,7 +65,7 @@ func (r *focusPullIntegrationResource) Schema(_ context.Context, _ resource.Sche
 			},
 			"env": schema.MapAttribute{
 				ElementType: types.StringType, Optional: true, Sensitive: true,
-				MarkdownDescription: "Provider settings keyed by the environment variable names the provider catalog reports, such as STACKIT_SERVICE_ACCOUNT_KEY and STACKIT_CUSTOMER_ACCOUNT_ID. Required to create a connection. The API rejects keys the provider does not declare. Values are stored in Terraform state, so treat the state as a secret. Credentials are immutable: the API has no endpoint to change them, so changing any value replaces the connection, while removing `env` keeps the connection in place. The API never returns credentials, so an imported connection has no stored `env`; omit it to manage the connection as it is, or set it to replace the connection with one that uses those credentials.",
+				MarkdownDescription: "Provider settings keyed by the environment variable names the provider catalog reports. Required to create a connection. The API rejects keys the provider does not declare. Values are stored in Terraform state, so treat the state as a secret. Credentials are immutable: the API has no endpoint to change them, so changing any value replaces the connection, while removing `env` keeps the connection in place. The API never returns credentials, so an imported connection has no stored `env`; omit it to manage the connection as it is, or set it to replace the connection with one that uses those credentials.",
 				PlanModifiers: []planmodifier.Map{
 					mapplanmodifier.RequiresReplaceIf(
 						func(_ context.Context, req planmodifier.MapRequest, resp *mapplanmodifier.RequiresReplaceIfFuncResponse) {
